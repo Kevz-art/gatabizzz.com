@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GATABIZ // App Catálogo, Inventario & Caja</title>
+
+    <!-- Configuración Web App / Móvil (Pantalla completa e Icono) -->
+    <meta name="application-name" content="GATABIZ POS">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GATABIZ">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="referrer" content="no-referrer">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230a0a0a'/%3E%3Crect x='6' y='6' width='88' height='88' rx='16' fill='%23ff007f' stroke='%23d4ff00' stroke-width='6'/%3E%3Ctext x='50' y='66' font-family='Arial Black, sans-serif' font-size='44' font-weight='900' fill='%230a0a0a' text-anchor='middle'%3EGB%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230a0a0a'/%3E%3Crect x='6' y='6' width='88' height='88' rx='16' fill='%23ff007f' stroke='%23d4ff00' stroke-width='6'/%3E%3Ctext x='50' y='66' font-family='Arial Black, sans-serif' font-size='44' font-weight='900' fill='%230a0a0a' text-anchor='middle'%3EGB%3C/text%3E%3C/svg%3E">
+    
+    <!-- Google Fonts: Anton (Impacto/Cartel), Syne (Streetwear moderno), Space Mono (Tickets/Datos) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons (Versión fijada para evitar cambios inesperados) -->
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
+
+    <!-- html2canvas para exportar los tickets como imagen PNG -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
+
+    <!-- Configuración de paleta Neo-Brutalista / Grunge / Streetwear -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'acid-lime': '#d4ff00',
+                        'hot-pink': '#ff007f',
+                        'blood-red': '#ff2a00',
+                        'void-black': '#0a0a0a',
+                        'grunge-dark': '#141414',
+                        'paper-white': '#f4f4f0',
+                        'electric-cyan': '#00f0ff',
+                    },
+                    fontFamily: {
+                        'display': ['Anton', 'sans-serif'],
+                        'syne': ['Syne', 'sans-serif'],
+                        'mono': ['Space Mono', 'monospace'],
+                    },
+                    boxShadow: {
+                        'brutal': '4px 4px 0px 0px #d4ff00',
+                        'brutal-pink': '4px 4px 0px 0px #ff007f',
+                        'brutal-black': '4px 4px 0px 0px #0a0a0a',
+                        'brutal-sm': '2px 2px 0px 0px #d4ff00',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0a0a0a;
+            color: #f4f4f0;
+            font-family: 'Space Mono', monospace;
+            overflow-x: hidden;
+        }
+
+        .bg-noise {
+            background-image: radial-gradient(rgba(212, 255, 0, 0.08) 1px, transparent 0);
+            background-size: 20px 20px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #141414;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ff007f;
+            border: 1px solid #0a0a0a;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d4ff00;
+        }
+
+        .tape-effect {
+            position: relative;
+        }
+        .tape-effect::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-2deg);
+            width: 80px;
+            height: 18px;
+            background-color: rgba(212, 255, 0, 0.85);
+            border: 1px solid #0a0a0a;
+            z-index: 10;
+        }
+
+        .stock-badge-low {
+            animation: pulse-red 1.5s infinite;
+        }
+        @keyframes pulse-red {
+            0%, 100% { background-color: #ff2a00; }
+            50% { background-color: #990000; }
+        }
+    </style>
+</head>
+<body class="bg-noise min-h-screen flex flex-col justify-between selection:bg-hot-pink selection:text-white">
+
+    <!-- BARRA DE NAVEGACIÓN SUPERIOR ESTILO ZINE / CARTEL -->
+    <header class="border-b-4 border-acid-lime bg-void-black sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <!-- Logo / Marca -->
+            <div class="flex items-center gap-3">
+                <div class="bg-hot-pink text-void-black font-display text-3xl px-3 py-1 tracking-wider transform -rotate-2 border-2 border-acid-lime shadow-brutal-sm">
+                    GATABIZ
+                </div>
+                <div>
+                    <h1 class="font-syne font-extrabold text-sm sm:text-base tracking-tight uppercase text-acid-lime leading-none">
+                        CATÁLOGO & INVENTARIO
+                    </h1>
+                    <p class="text-[11px] text-gray-400">CUSTOM APPAREL // STOCK & CAJA</p>
+                </div>
+            </div>
+
+            <!-- Pestañas de Navegación -->
+            <nav class="flex flex-wrap items-center gap-2">
+                <button onclick="switchTab('pos')" id="tab-pos" class="nav-btn active-tab bg-acid-lime text-void-black font-syne font-extrabold text-xs sm:text-sm px-3 sm:px-4 py-2 border-2 border-void-black shadow-brutal-pink uppercase transition-transform active:translate-y-0.5 flex items-center gap-1.5 rounded cursor-pointer">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    <span>Catálogo</span>
+                </button>
+                <button onclick="switchTab('inventory')" id="tab-inventory" class="nav-btn bg-grunge-dark text-paper-white hover:bg-hot-pink hover:text-void-black font-syne font-extrabold text-xs sm:text-sm px-3 sm:px-4 py-2 border-2 border-acid-lime uppercase transition-colors flex items-center gap-1.5 rounded cursor-pointer">
+                    <i data-lucide="shirt" class="w-4 h-4"></i>
+                    <span>Inventario (<span id="nav-stock-count">0</span>)</span>
+                </button>
+                <button onclick="switchTab('analytics')" id="tab-analytics" class="nav-btn bg-grunge-dark text-paper-white hover:bg-electric-cyan hover:text-void-black font-syne font-extrabold text-xs sm:text-sm px-3 sm:px-4 py-2 border-2 border-acid-lime uppercase transition-colors flex items-center gap-1.5 rounded cursor-pointer">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    <span>Ingresos & Corte</span>
+                </button>
+                <button onclick="openAppInstallHelp()" class="bg-void-black text-electric-cyan hover:bg-electric-cyan hover:text-void-black font-syne font-extrabold text-xs sm:text-sm px-3 py-2 border-2 border-electric-cyan uppercase transition-colors flex items-center gap-1.5 rounded cursor-pointer" title="Instalar como App en tu dispositivo">
+                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">App</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+
+        <!-- ========================================== -->
+        <!-- VISTA 1: CATÁLOGO + TICKET DE VENTA        -->
+        <!-- ========================================== -->
+        <section id="view-pos" class="view-section grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Columna Izquierda: Catálogo de Prendas (8 cols) -->
+            <div class="lg:col-span-8 flex flex-col gap-4">
+                <!-- Barra de Búsqueda y Filtros -->
+                <div class="bg-grunge-dark p-3 border-2 border-hot-pink shadow-brutal flex flex-col sm:flex-row gap-3 justify-between items-center rounded">
+                    <div class="relative w-full sm:w-1/2">
+                        <i data-lucide="search" class="w-4 h-4 text-acid-lime absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="pos-search" oninput="renderPOSGrid()" placeholder="BUSCAR DISEÑO O PRENDA..." class="w-full bg-void-black border-2 border-gray-700 focus:border-acid-lime text-paper-white pl-9 pr-3 py-2 text-xs uppercase rounded outline-none">
+                    </div>
+                    <div class="flex gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0" id="category-filters">
+                        <button onclick="setCategoryFilter('ALL')" class="cat-filter-btn bg-acid-lime text-void-black font-bold text-xs px-3 py-1.5 border border-void-black uppercase rounded cursor-pointer" data-cat="ALL">Todo</button>
+                        <button onclick="setCategoryFilter('Playeras')" class="cat-filter-btn bg-void-black text-paper-white hover:border-hot-pink font-bold text-xs px-3 py-1.5 border border-gray-700 uppercase rounded cursor-pointer" data-cat="Playeras">Playeras</button>
+                        <button onclick="setCategoryFilter('Hoodies')" class="cat-filter-btn bg-void-black text-paper-white hover:border-hot-pink font-bold text-xs px-3 py-1.5 border border-gray-700 uppercase rounded cursor-pointer" data-cat="Hoodies">Hoodies</button>
+                        <button onclick="setCategoryFilter('Accesorios')" class="cat-filter-btn bg-void-black text-paper-white hover:border-hot-pink font-bold text-xs px-3 py-1.5 border border-gray-700 uppercase rounded cursor-pointer" data-cat="Accesorios">Accesorios</button>
+                        <button onclick="setCategoryFilter('Arte')" class="cat-filter-btn bg-void-black text-paper-white hover:border-hot-pink font-bold text-xs px-3 py-1.5 border border-gray-700 uppercase rounded cursor-pointer" data-cat="Arte">Prints/Arte</button>
+                    </div>
+                </div>
+
+                <!-- Grid de Catálogo en 3 Columnas Compactas -->
+                <div id="pos-products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <!-- Se llena dinámicamente con JS -->
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Ticket / Orden Actual (4 cols) -->
+            <div class="lg:col-span-4 sticky top-24">
+                <div id="ticket-capture-area" class="bg-paper-white text-void-black border-4 border-void-black shadow-brutal-pink rounded p-4 tape-effect">
+                    <!-- Cabecera Ticket -->
+                    <div class="border-b-2 border-dashed border-void-black pb-3 mb-3 flex justify-between items-center">
+                        <div>
+                            <h2 class="font-display text-2xl tracking-wide uppercase">TICKET DE VENTA</h2>
+                            <p class="text-[11px] font-bold text-gray-600" id="ticket-date">FECHA: HOY</p>
+                        </div>
+                        <button data-html2canvas-ignore="true" onclick="clearCart()" class="text-xs bg-blood-red text-white font-bold px-2 py-1 border border-void-black hover:bg-void-black transition-colors uppercase rounded cursor-pointer" title="Vaciar carrito">
+                            Limpiar
+                        </button>
+                    </div>
+
+                    <!-- Lista de Items en el Carrito -->
+                    <div id="cart-items-container" class="flex flex-col gap-2 max-h-64 overflow-y-auto pr-1 mb-4 min-h-[120px]">
+                        <div class="text-center py-8 text-gray-500 text-xs uppercase">
+                            <p class="font-bold mb-1">[ CARRITO VACÍO ]</p>
+                            <p>Toca una prenda del catálogo para agregarla.</p>
+                        </div>
+                    </div>
+
+                    <!-- Totales y Botones -->
+                    <div class="border-t-2 border-dashed border-void-black pt-3">
+                        <div class="flex justify-between items-center text-xs font-bold mb-1">
+                            <span>ARTÍCULOS:</span>
+                            <span id="cart-total-items">0</span>
+                        </div>
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="font-syne font-extrabold text-base uppercase">TOTAL A COBRAR:</span>
+                            <span id="cart-total-price" class="font-display text-3xl text-hot-pink bg-void-black px-2 py-0.5 transform rotate-1">$0.00</span>
+                        </div>
+
+                        <!-- Botones de Acción (ignorados al exportar imagen) -->
+                        <div data-html2canvas-ignore="true" class="flex flex-col gap-2">
+                            <button onclick="processSale()" id="btn-checkout" disabled class="w-full bg-acid-lime disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed hover:bg-hot-pink hover:text-white text-void-black font-display text-xl tracking-wider py-2.5 px-4 border-2 border-void-black shadow-brutal-black transition-all active:translate-y-1 uppercase flex items-center justify-center gap-2 rounded cursor-pointer">
+                                <i data-lucide="zap" class="w-5 h-5"></i>
+                                <span>REGISTRAR VENTA</span>
+                            </button>
+
+                            <button onclick="downloadTicketImage()" id="btn-export-ticket" disabled class="w-full bg-void-black disabled:bg-gray-300 disabled:text-gray-500 disabled:border-gray-400 disabled:cursor-not-allowed hover:bg-electric-cyan hover:text-void-black text-acid-lime font-syne font-extrabold text-xs tracking-wider py-2.5 px-4 border-2 border-void-black transition-all uppercase flex items-center justify-center gap-2 rounded cursor-pointer">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>DESCARGAR TICKET (IMG)</span>
+                            </button>
+
+                            <button onclick="openCustomerCardModal()" id="btn-share-card" disabled class="w-full bg-hot-pink disabled:bg-gray-300 disabled:text-gray-500 disabled:border-gray-400 disabled:cursor-not-allowed hover:bg-electric-cyan hover:text-void-black text-white font-syne font-extrabold text-xs tracking-wider py-2.5 px-4 border-2 border-void-black transition-all uppercase flex items-center justify-center gap-2 rounded cursor-pointer">
+                                <i data-lucide="image" class="w-4 h-4"></i>
+                                <span>TARJETA PARA CLIENTE (IMG)</span>
+                            </button>
+                        </div>
+
+                        <!-- Pie de firma para la imagen exportada -->
+                        <div class="mt-3 pt-2 border-t border-gray-300 text-center">
+                            <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">★ GATABIZ // GRACIAS POR TU COMPRA ★</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VISTA 2: GESTIÓN DE INVENTARIO / STOCK     -->
+        <!-- ========================================== -->
+        <section id="view-inventory" class="view-section hidden flex-col gap-6">
+            <!-- Cabecera Inventario -->
+            <div class="bg-grunge-dark p-4 border-2 border-acid-lime shadow-brutal-pink flex flex-wrap justify-between items-center gap-4 rounded">
+                <div>
+                    <h2 class="font-display text-3xl text-acid-lime tracking-wide uppercase">CONTROL DE STOCK Y DISEÑOS</h2>
+                    <p class="text-xs text-gray-300">Agrega prendas, sube fotos de tus diseños, modifica precios, pon ofertas o ajusta stock.</p>
+                </div>
+                <button onclick="openProductModal()" class="bg-hot-pink hover:bg-acid-lime text-white hover:text-void-black font-syne font-extrabold text-sm px-5 py-3 border-2 border-void-black shadow-brutal uppercase flex items-center gap-2 transition-transform active:translate-y-0.5 rounded cursor-pointer">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                    <span>AGREGAR PRENDA / DISEÑO</span>
+                </button>
+            </div>
+
+            <!-- Tabla / Lista de Inventario -->
+            <div class="bg-grunge-dark border-2 border-gray-800 rounded overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-void-black border-b-2 border-acid-lime text-acid-lime font-syne text-xs uppercase">
+                                <th class="p-3">Diseño / Imagen</th>
+                                <th class="p-3">Prenda / Nombre</th>
+                                <th class="p-3">Categoría</th>
+                                <th class="p-3">Precio / Oferta</th>
+                                <th class="p-3 text-center">Stock Disponible</th>
+                                <th class="p-3 text-right">Vendidos</th>
+                                <th class="p-3 text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-table-body" class="divide-y divide-gray-800 text-xs sm:text-sm">
+                            <!-- Se llena dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VISTA 3: INGRESOS, GASTOS Y CORTE DE TURNO -->
+        <!-- ========================================== -->
+        <section id="view-analytics" class="view-section hidden flex-col gap-6">
+            
+            <!-- Tarjetas de Resumen Financiero (KPIs) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Ingresos Brutos -->
+                <div class="bg-acid-lime text-void-black p-5 border-2 border-void-black shadow-brutal-pink rounded">
+                    <div class="flex justify-between items-start">
+                        <span class="font-syne font-extrabold text-xs uppercase tracking-wider">INGRESOS BRUTOS</span>
+                        <i data-lucide="dollar-sign" class="w-6 h-6 stroke-[2.5]"></i>
+                    </div>
+                    <p id="kpi-total-revenue" class="font-display text-4xl mt-2">$0.00</p>
+                    <p id="kpi-total-sold-sub" class="text-xs font-bold mt-1 opacity-80">0 prendas vendidas</p>
+                </div>
+
+                <!-- Gastos del Día -->
+                <div class="bg-blood-red text-white p-5 border-2 border-void-black shadow-brutal rounded">
+                    <div class="flex justify-between items-start">
+                        <span class="font-syne font-extrabold text-xs uppercase tracking-wider">GASTOS DEL DÍA</span>
+                        <i data-lucide="receipt" class="w-6 h-6 stroke-[2.5]"></i>
+                    </div>
+                    <p id="kpi-total-expenses" class="font-display text-4xl mt-2">$0.00</p>
+                    <p id="kpi-expenses-count" class="text-xs font-bold mt-1 opacity-90">0 movimientos registrados</p>
+                </div>
+
+                <!-- Ganancia Neta del Turno -->
+                <div class="bg-hot-pink text-white p-5 border-2 border-void-black shadow-brutal rounded">
+                    <div class="flex justify-between items-start">
+                        <span class="font-syne font-extrabold text-xs uppercase tracking-wider">GANANCIA NETA</span>
+                        <i data-lucide="wallet" class="w-6 h-6 stroke-[2.5]"></i>
+                    </div>
+                    <p id="kpi-net-profit" class="font-display text-4xl mt-2">$0.00</p>
+                    <p class="text-xs font-bold mt-1 opacity-90">Ingresos menos gastos</p>
+                </div>
+
+                <!-- Producto Estrella -->
+                <div class="bg-grunge-dark text-paper-white p-5 border-2 border-acid-lime shadow-brutal-pink rounded">
+                    <div class="flex justify-between items-start">
+                        <span class="font-syne font-extrabold text-xs uppercase text-acid-lime">TOP DISEÑO</span>
+                        <i data-lucide="flame" class="w-6 h-6 text-hot-pink"></i>
+                    </div>
+                    <p id="kpi-top-product" class="font-display text-2xl mt-2 truncate">N/A</p>
+                    <p id="kpi-top-product-rev" class="text-xs text-acid-lime font-bold mt-1">$0.00 generados</p>
+                </div>
+            </div>
+
+            <!-- SECCIÓN DE GASTOS DEL DÍA Y TICKET DE CORTE DE TURNO -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Registro de Gastos del Día -->
+                <div class="lg:col-span-7 bg-grunge-dark p-5 border-2 border-blood-red rounded flex flex-col gap-4">
+                    <div>
+                        <h3 class="font-display text-2xl text-blood-red uppercase flex items-center gap-2">
+                            <i data-lucide="minus-circle" class="w-6 h-6"></i>
+                            GASTOS DEL DÍA / SALIDAS DE CAJA
+                        </h3>
+                        <p class="text-xs text-gray-400">Registra insumos, envíos, tintas o gastos operativos del turno.</p>
+                    </div>
+
+                    <!-- Formulario para agregar gasto -->
+                    <form onsubmit="addExpense(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-void-black p-3 border border-gray-800 rounded">
+                        <div class="sm:col-span-7">
+                            <input type="text" id="expense-subject" maxlength="80" required placeholder="ASUNTO DEL GASTO (EJ. TINTAS, BOLSAS, ENVÍO)" class="w-full bg-grunge-dark border border-gray-700 focus:border-blood-red text-paper-white px-3 py-2 text-xs rounded outline-none uppercase">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <input type="number" id="expense-amount" step="0.01" min="0.01" max="9999999" required placeholder="MONTO ($)" class="w-full bg-grunge-dark border border-gray-700 focus:border-blood-red text-paper-white px-3 py-2 text-xs rounded outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <button type="submit" class="w-full h-full bg-blood-red hover:bg-hot-pink text-white font-syne font-extrabold text-xs uppercase py-2 px-3 rounded border border-void-black transition-colors cursor-pointer">
+                                + GASTO
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Lista de gastos registrados -->
+                    <div id="expenses-list" class="flex flex-col gap-2 max-h-64 overflow-y-auto pr-1">
+                        <!-- Se llena dinámicamente -->
+                    </div>
+                </div>
+
+                <!-- Ticket de Corte de Turno Exportable -->
+                <div class="lg:col-span-5">
+                    <div id="shift-ticket-area" class="bg-paper-white text-void-black border-4 border-void-black shadow-brutal rounded p-5 tape-effect">
+                        <div class="border-b-2 border-dashed border-void-black pb-3 mb-3 text-center">
+                            <h3 class="font-display text-3xl uppercase tracking-wide">CORTE DE TURNO</h3>
+                            <p class="font-syne font-extrabold text-xs uppercase text-hot-pink">GATABIZ // REPORTE DEL DÍA</p>
+                            <p class="text-[11px] font-bold text-gray-600 mt-1" id="shift-date">FECHA: --/--/----</p>
+                        </div>
+
+                        <div class="space-y-2 text-xs font-bold border-b-2 border-dashed border-void-black pb-3 mb-3">
+                            <div class="flex justify-between">
+                                <span>PRENDAS VENDIDAS:</span>
+                                <span id="shift-items-sold">0 UDS.</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span>INGRESOS BRUTOS:</span>
+                                <span id="shift-gross-rev">$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-sm text-blood-red">
+                                <span>GASTOS DEL DÍA:</span>
+                                <span id="shift-total-exp">-$0.00</span>
+                            </div>
+                        </div>
+
+                        <!-- Desglose rápido de gastos en el ticket -->
+                        <div id="shift-expenses-summary" class="mb-3 text-[11px] space-y-1 max-h-32 overflow-y-auto">
+                            <!-- Se llena dinámicamente -->
+                        </div>
+
+                        <div class="bg-acid-lime border-2 border-void-black p-3 flex justify-between items-center mb-4">
+                            <span class="font-syne font-extrabold text-xs uppercase">GANANCIA TOTAL:</span>
+                            <span id="shift-net-total" class="font-display text-3xl text-void-black">$0.00</span>
+                        </div>
+
+                        <div data-html2canvas-ignore="true" class="flex flex-col gap-2">
+                            <button onclick="downloadShiftTicket()" class="w-full bg-void-black hover:bg-hot-pink text-acid-lime hover:text-white font-display text-xl tracking-wider py-2.5 px-4 border-2 border-void-black shadow-brutal-black transition-all active:translate-y-1 uppercase flex items-center justify-center gap-2 rounded cursor-pointer">
+                                <i data-lucide="download" class="w-5 h-5"></i>
+                                <span>EXPORTAR CORTE DE TURNO (IMG)</span>
+                            </button>
+                            <button onclick="confirmCloseShift()" class="w-full bg-hot-pink hover:bg-blood-red text-white font-syne font-extrabold text-xs py-2.5 px-3 border-2 border-void-black transition-colors uppercase rounded cursor-pointer">
+                                GUARDAR CORTE Y CERRAR TURNO
+                            </button>
+                        </div>
+
+                        <p class="text-[10px] text-center text-gray-500 font-bold uppercase mt-3 tracking-widest">
+                            ★ CIERRE DE CAJA // GATABIZ ★
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historial de Cortes de Turno Guardados -->
+            <div class="bg-grunge-dark p-5 border-2 border-electric-cyan rounded">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <h3 class="font-display text-2xl text-electric-cyan uppercase flex items-center gap-2">
+                        <i data-lucide="archive" class="w-6 h-6"></i>
+                        HISTORIAL DE CORTES DE DÍA GUARDADOS
+                    </h3>
+                    <span class="text-[11px] text-acid-lime font-bold uppercase">★ GUARDADO AUTOMÁTICO ACTIVO</span>
+                </div>
+                <div id="shift-history-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <!-- Lista de cortes diarios guardados -->
+                </div>
+            </div>
+
+            <!-- Desglose Detallado de Ingresos por Producto -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 bg-grunge-dark p-5 border-2 border-hot-pink rounded">
+                    <h3 class="font-display text-2xl text-hot-pink uppercase mb-4 flex items-center gap-2">
+                        <i data-lucide="bar-chart-2" class="w-6 h-6"></i>
+                        INGRESOS GENERADOS POR CADA DISEÑO
+                    </h3>
+                    <div id="revenue-breakdown-list" class="flex flex-col gap-4">
+                        <!-- Barras de progreso por producto -->
+                    </div>
+                </div>
+
+                <!-- Historial de Últimas Ventas -->
+                <div class="lg:col-span-5 bg-grunge-dark p-5 border-2 border-acid-lime rounded">
+                    <h3 class="font-display text-2xl text-acid-lime uppercase mb-4 flex items-center gap-2">
+                        <i data-lucide="clock" class="w-6 h-6"></i>
+                        ÚLTIMOS MOVIMIENTOS DE CAJA
+                    </h3>
+                    <div id="sales-history-list" class="flex flex-col gap-3 max-h-96 overflow-y-auto pr-1">
+                        <!-- Lista de ventas recientes -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: AGREGAR / EDITAR PRODUCTO Y OFERTAS -->
+    <div id="product-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-grunge-dark border-4 border-acid-lime shadow-brutal-pink max-w-lg w-full p-6 rounded relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeProductModal()" class="absolute top-4 right-4 bg-blood-red text-white p-1.5 border border-void-black hover:bg-hot-pink rounded cursor-pointer">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <h2 id="modal-title" class="font-display text-3xl text-acid-lime uppercase mb-1">NUEVO DISEÑO / PRENDA</h2>
+            <p class="text-xs text-gray-400 mb-5">Configura la imagen, precio regular, precio de oferta y stock inicial.</p>
+
+            <form id="product-form" onsubmit="saveProduct(event)" class="flex flex-col gap-4">
+                <input type="hidden" id="prod-id">
+
+                <!-- Nombre -->
+                <div>
+                    <label class="block text-xs font-bold uppercase text-acid-lime mb-1">Nombre del Diseño / Prenda *</label>
+                    <input type="text" id="prod-name" maxlength="80" required placeholder="EJ. TEE 'HOT MESS' BALLOON DOG" class="w-full bg-void-black border-2 border-gray-700 focus:border-acid-lime text-paper-white px-3 py-2 text-sm rounded outline-none">
+                </div>
+
+                <!-- Categoría y Talla/Variante -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-acid-lime mb-1">Categoría *</label>
+                        <select id="prod-category" class="w-full bg-void-black border-2 border-gray-700 focus:border-acid-lime text-paper-white px-3 py-2 text-sm rounded outline-none">
+                            <option value="Playeras">Playeras</option>
+                            <option value="Hoodies">Hoodies</option>
+                            <option value="Accesorios">Accesorios</option>
+                            <option value="Arte">Prints / Arte</option>
+                            <option value="Personalizado">Personalizado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-acid-lime mb-1">Talla / Detalle</label>
+                        <input type="text" id="prod-variant" maxlength="40" placeholder="EJ. TALLA L / OVERSIZE" class="w-full bg-void-black border-2 border-gray-700 focus:border-acid-lime text-paper-white px-3 py-2 text-sm rounded outline-none">
+                    </div>
+                </div>
+
+                <!-- Precio, Oferta y Stock Inicial -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-acid-lime mb-1">Precio Venta ($) *</label>
+                        <input type="number" id="prod-price" step="0.01" min="0" max="9999999" required placeholder="450.00" class="w-full bg-void-black border-2 border-gray-700 focus:border-acid-lime text-paper-white px-3 py-2 text-sm rounded outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Precio Anterior (Oferta)</label>
+                        <input type="number" id="prod-original-price" step="0.01" min="0" max="9999999" placeholder="Opcional (ej. 550)" class="w-full bg-void-black border-2 border-gray-700 focus:border-hot-pink text-paper-white px-3 py-2 text-sm rounded outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-hot-pink mb-1">Cantidad en Stock *</label>
+                        <input type="number" id="prod-stock" min="0" max="999999" required placeholder="15" class="w-full bg-void-black border-2 border-gray-700 focus:border-hot-pink text-paper-white px-3 py-2 text-sm rounded outline-none">
+                    </div>
+                </div>
+
+                <!-- Subir Imagen del Diseño -->
+                <div class="bg-void-black p-3 border-2 border-dashed border-hot-pink rounded">
+                    <label class="block text-xs font-bold uppercase text-hot-pink mb-2">Imagen del Diseño / Prenda (Máx. 2MB)</label>
+                    <div class="flex flex-col sm:flex-row items-center gap-4">
+                        <img id="prod-img-preview" src="https://placehold.co/120x120/141414/d4ff00?text=TU+DISEÑO" alt="Vista previa" class="w-24 h-24 object-cover border-2 border-acid-lime rounded bg-grunge-dark shrink-0">
+                        <div class="flex-1 w-full flex flex-col gap-2">
+                            <label class="cursor-pointer bg-hot-pink hover:bg-acid-lime text-white hover:text-void-black font-bold text-xs py-2 px-3 border border-void-black text-center uppercase rounded transition-colors">
+                                <span>Subir Foto desde Dispositivo</span>
+                                <input type="file" id="prod-img-file" accept="image/png, image/jpeg, image/webp, image/gif" onchange="handleImageUpload(event)" class="hidden">
+                            </label>
+                            <input type="url" id="prod-img-url" maxlength="500" oninput="handleImageUrlInput(this.value)" placeholder="O pega una URL segura (https://...)" class="w-full bg-grunge-dark border border-gray-700 text-paper-white px-2.5 py-1.5 text-xs rounded outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botón Guardar -->
+                <button type="submit" class="w-full bg-acid-lime hover:bg-hot-pink text-void-black hover:text-white font-display text-xl tracking-wider py-3 border-2 border-void-black shadow-brutal-pink uppercase transition-colors mt-2 rounded cursor-pointer">
+                    GUARDAR EN INVENTARIO
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/85 z-50 hidden items-center justify-center p-4">
+        <div class="bg-grunge-dark border-4 border-blood-red shadow-brutal max-w-sm w-full p-6 rounded text-center">
+            <i data-lucide="alert-triangle" class="w-12 h-12 text-blood-red mx-auto mb-3"></i>
+            <h3 id="confirm-title" class="font-display text-2xl text-paper-white uppercase mb-2">¿ESTÁS SEGURO?</h3>
+            <p id="confirm-msg" class="text-xs text-gray-300 mb-6">Esta acción no se puede deshacer.</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeConfirmModal()" class="flex-1 bg-gray-800 hover:bg-gray-700 text-white font-bold text-xs py-2.5 px-4 border border-gray-600 uppercase rounded cursor-pointer">Cancelar</button>
+                <button id="confirm-yes-btn" class="flex-1 bg-blood-red hover:bg-hot-pink text-white font-bold text-xs py-2.5 px-4 border border-void-black uppercase rounded cursor-pointer">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: INSTALAR COMO APP EN CELULAR O PC -->
+    <div id="app-help-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-grunge-dark border-4 border-electric-cyan shadow-brutal-pink max-w-md w-full p-6 rounded relative">
+            <button onclick="closeAppInstallHelp()" class="absolute top-4 right-4 bg-blood-red text-white p-1.5 border border-void-black hover:bg-hot-pink rounded cursor-pointer">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-3">
+                <div class="bg-hot-pink text-void-black font-display text-2xl px-2.5 py-1 border-2 border-acid-lime rounded">GB</div>
+                <div>
+                    <h3 class="font-display text-2xl text-electric-cyan uppercase leading-none">USAR COMO APP</h3>
+                    <p class="text-[11px] text-gray-400">GATABIZ // MODO APLICACIÓN</p>
+                </div>
+            </div>
+
+            <div class="space-y-3 text-xs text-gray-200 mb-5">
+                <div class="bg-void-black p-3 border border-gray-800 rounded">
+                    <p class="font-bold text-acid-lime uppercase mb-1">1. Descarga el archivo HTML:</p>
+                    <p>Presiona el botón de abajo para guardar <span class="text-hot-pink font-bold">GATABIZ-App.html</span> en tu teléfono o computadora.</p>
+                </div>
+                <div class="bg-void-black p-3 border border-gray-800 rounded">
+                    <p class="font-bold text-acid-lime uppercase mb-1">2. Ponla en tu pantalla de inicio:</p>
+                    <p>• <strong class="text-white">Android (Chrome):</strong> Abre el archivo, toca los 3 puntos (⋮) y elige <em>"Añadir a pantalla de inicio"</em>.</p>
+                    <p class="mt-1">• <strong class="text-white">iPhone (Safari):</strong> Toca el botón Compartir y elige <em>"Agregar a inicio"</em>.</p>
+                </div>
+            </div>
+
+            <button onclick="downloadStandaloneHTML()" class="w-full bg-acid-lime hover:bg-hot-pink text-void-black hover:text-white font-display text-xl tracking-wider py-3 border-2 border-void-black shadow-brutal-black uppercase flex items-center justify-center gap-2 rounded cursor-pointer transition-colors">
+                <i data-lucide="download" class="w-5 h-5"></i>
+                <span>DESCARGAR ARCHIVO APP (.HTML)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL: TARJETA VISUAL DE COMPRA PARA COMPARTIR CON CLIENTES -->
+    <div id="customer-card-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-grunge-dark border-4 border-hot-pink shadow-brutal max-w-2xl w-full p-5 rounded relative my-auto">
+            <button onclick="closeCustomerCardModal()" class="absolute top-4 right-4 bg-blood-red text-white p-1.5 border border-void-black hover:bg-hot-pink rounded cursor-pointer z-20">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <h3 class="font-display text-2xl sm:text-3xl text-acid-lime uppercase mb-1">COMPROBANTE VISUAL PARA CLIENTE</h3>
+            <p class="text-xs text-gray-400 mb-4">Se actualiza automáticamente con los productos de tu ticket. Personaliza el nombre o nota y descárgalo para enviarlo por WhatsApp o Instagram.</p>
+
+            <!-- Controles de Edición Rápida de la Imagen -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 bg-void-black p-3 border border-gray-800 rounded">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-acid-lime mb-1">Nombre del Cliente (Opcional)</label>
+                    <input type="text" id="card-customer-name" maxlength="40" oninput="renderCustomerShareCard()" placeholder="EJ. @ALEX_STREET" class="w-full bg-grunge-dark border border-gray-700 focus:border-hot-pink text-paper-white px-2.5 py-1.5 text-xs rounded outline-none uppercase">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-acid-lime mb-1">Nota / Estado del Pedido</label>
+                    <input type="text" id="card-custom-note" maxlength="60" oninput="renderCustomerShareCard()" value="PEDIDO CONFIRMADO // GRACIAS POR APOYAR LO LOCAL" class="w-full bg-grunge-dark border border-gray-700 focus:border-hot-pink text-paper-white px-2.5 py-1.5 text-xs rounded outline-none uppercase">
+                </div>
+            </div>
+
+            <!-- Lienzo Visual Exportable estilo Zine / Poster Streetwear -->
+            <div class="flex justify-center mb-4 overflow-x-auto">
+                <div id="customer-share-poster" class="w-full max-w-md bg-void-black text-paper-white border-4 border-acid-lime p-5 relative overflow-hidden" style="background-image: radial-gradient(rgba(255, 0, 127, 0.16) 1.5px, transparent 0); background-size: 16px 16px;">
+                    
+                    <!-- Cabecera Poster -->
+                    <div class="flex justify-between items-start border-b-2 border-dashed border-acid-lime pb-3 mb-4">
+                        <div>
+                            <span class="inline-block bg-hot-pink text-void-black font-display text-3xl px-3 py-0.5 border-2 border-acid-lime transform -rotate-2">
+                                GATABIZ
+                            </span>
+                            <p class="text-[10px] font-bold text-acid-lime tracking-widest uppercase mt-2">CUSTOM APPAREL & ART</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="bg-acid-lime text-void-black font-syne font-extrabold text-[10px] px-2 py-0.5 uppercase">COMPROBANTE</span>
+                            <p id="poster-order-code" class="font-display text-xl text-hot-pink mt-1">#GB-0001</p>
+                            <p id="poster-date" class="text-[10px] text-gray-400">HOY</p>
+                        </div>
+                    </div>
+
+                    <!-- Etiqueta de Cliente -->
+                    <div id="poster-customer-badge" class="hidden mb-3 bg-grunge-dark border-l-4 border-electric-cyan px-3 py-1.5">
+                        <span class="text-[10px] text-gray-400 uppercase block">PARA:</span>
+                        <span id="poster-customer-text" class="font-syne font-extrabold text-sm text-electric-cyan uppercase"></span>
+                    </div>
+
+                    <!-- Lista Visual de Prendas con Miniaturas -->
+                    <div id="poster-items-list" class="flex flex-col gap-2.5 mb-4">
+                        <!-- Se llena dinámicamente con foto, nombre y precio de cada prenda -->
+                    </div>
+
+                    <!-- Total Destacado -->
+                    <div class="bg-acid-lime text-void-black border-2 border-hot-pink p-3 flex justify-between items-center mb-3">
+                        <div>
+                            <span class="block font-syne font-extrabold text-[10px] uppercase">TOTAL DEL PEDIDO</span>
+                            <span id="poster-total-qty" class="text-[11px] font-bold">0 ARTÍCULOS</span>
+                        </div>
+                        <span id="poster-total-amount" class="font-display text-3xl tracking-wide">$0.00</span>
+                    </div>
+
+                    <!-- Nota Personalizada al Pie -->
+                    <div class="border-t border-gray-800 pt-2.5 text-center">
+                        <p id="poster-note-text" class="font-syne font-extrabold text-[11px] text-hot-pink uppercase tracking-wide">
+                            PEDIDO CONFIRMADO // GRACIAS POR APOYAR LO LOCAL
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botón Descargar Imagen para Cliente -->
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <button onclick="downloadCustomerCardImage()" class="flex-1 bg-acid-lime hover:bg-hot-pink text-void-black hover:text-white font-display text-xl tracking-wider py-3 px-4 border-2 border-void-black shadow-brutal-pink uppercase flex items-center justify-center gap-2 rounded cursor-pointer transition-colors">
+                    <i data-lucide="download" class="w-5 h-5"></i>
+                    <span>DESCARGAR IMAGEN PARA CLIENTE</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN FLOTANTE (TOAST) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- LÓGICA DE LA APLICACIÓN -->
+    <script>
+        // ==========================================
+        // UTILIDADES DE SEGURIDAD Y SANEAMIENTO
+        // ==========================================
+        const ALLOWED_CATEGORIES = ['Playeras', 'Hoodies', 'Accesorios', 'Arte', 'Personalizado'];
+        const FALLBACK_IMAGE = 'https://placehold.co/400x400/141414/d4ff00?text=GATABIZ';
+        const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB límite por imagen
+
+        // Escapa caracteres HTML peligrosos para prevenir Cross-Site Scripting (XSS)
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Valida que las URLs de imágenes solo usen protocolos seguros (https, http o data:image rasterizado)
+        function sanitizeImageURL(url) {
+            if (!url || typeof url !== 'string') return FALLBACK_IMAGE;
+            const trimmed = url.trim();
+            if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+                return trimmed;
+            }
+            try {
+                const parsed = new URL(trimmed);
+                if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                    return parsed.href;
+                }
+            } catch (_) {
+                return FALLBACK_IMAGE;
+            }
+            return FALLBACK_IMAGE;
+        }
+
+        // Valida y limpia el ID interno para evitar inyección en atributos onclick
+        function sanitizeId(id, prefix = 'item') {
+            const clean = String(id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+            return clean || `${prefix}-${Date.now()}`;
+        }
+
+        // Normaliza un número dentro de un rango seguro
+        function sanitizeNumber(val, min = 0, max = 9999999, fallback = 0) {
+            const num = Number(val);
+            if (!Number.isFinite(num)) return fallback;
+            return Math.min(max, Math.max(min, num));
+        }
+
+        // Datos iniciales seguros y completos en ceros
+        const defaultProducts = [
+            {
+                id: 'prod-1',
+                name: 'TEE "HOT MESS" BALLOON DOG',
+                category: 'Playeras',
+                variant: 'OVERSIZE L',
+                price: 450.00,
+                originalPrice: null,
+                stock: 10,
+                sold: 0,
+                revenue: 0,
+                image: 'https://placehold.co/400x400/141414/d4ff00?text=HOT+MESS'
+            },
+            {
+                id: 'prod-2',
+                name: 'HOODIE "CYBER YOKAI" 2026',
+                category: 'Hoodies',
+                variant: 'HEAVYWEIGHT XL',
+                price: 890.00,
+                originalPrice: 1050.00,
+                stock: 5,
+                sold: 0,
+                revenue: 0,
+                image: 'https://placehold.co/400x400/141414/ff007f?text=YOKAI+HOODIE'
+            },
+            {
+                id: 'prod-3',
+                name: 'PRINT ZINE "CITY GRRRL"',
+                category: 'Arte',
+                variant: 'A3 PAPEL ALGODÓN',
+                price: 220.00,
+                originalPrice: null,
+                stock: 15,
+                sold: 0,
+                revenue: 0,
+                image: 'https://placehold.co/400x400/141414/00f0ff?text=CITY+GRRRL'
+            }
+        ];
+
+        // Clave de almacenamiento persistente en el navegador
+        const STORAGE_KEY = 'gatabiz_pos_data_v1';
+
+        // Estado de la aplicación
+        let products = [];
+        let cart = [];
+        let dailyExpenses = [];
+        let salesHistory = [];
+        let shiftHistory = [];
+        let activeCategory = 'ALL';
+        let currentUploadedImageBase64 = '';
+
+        // Valida y sanea la estructura de un producto leído de almacenamiento
+        function validateProductSchema(raw) {
+            if (!raw || typeof raw !== 'object') return null;
+            const price = sanitizeNumber(raw.price, 0, 9999999, 0);
+            const orig = raw.originalPrice ? sanitizeNumber(raw.originalPrice, 0, 9999999, 0) : null;
+            return {
+                id: sanitizeId(raw.id, 'prod'),
+                name: String(raw.name || 'PRENDA SIN NOMBRE').trim().slice(0, 80).toUpperCase(),
+                category: ALLOWED_CATEGORIES.includes(raw.category) ? raw.category : 'Personalizado',
+                variant: String(raw.variant || '').trim().slice(0, 40).toUpperCase(),
+                price: price,
+                originalPrice: (orig && orig > price) ? orig : null,
+                stock: Math.floor(sanitizeNumber(raw.stock, 0, 999999, 0)),
+                sold: Math.floor(sanitizeNumber(raw.sold, 0, 9999999, 0)),
+                revenue: sanitizeNumber(raw.revenue, 0, 999999999, 0),
+                image: sanitizeImageURL(raw.image)
+            };
+        }
+
+        // Guardar automáticamente todo en localStorage
+        function saveStateToStorage() {
+            try {
+                const payload = {
+                    products,
+                    dailyExpenses,
+                    salesHistory,
+                    shiftHistory
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {
+                console.error('Error al guardar en memoria local:', e);
+                showToast('Error: Memoria llena. Usa imágenes más ligeras.', 'error');
+            }
+        }
+
+        // Cargar y validar datos guardados desde localStorage
+        function loadStateFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || typeof parsed !== 'object') throw new Error('Esquema corrupto');
+
+                    products = Array.isArray(parsed.products)
+                        ? parsed.products.map(validateProductSchema).filter(Boolean)
+                        : JSON.parse(JSON.stringify(defaultProducts));
+
+                    dailyExpenses = Array.isArray(parsed.dailyExpenses)
+                        ? parsed.dailyExpenses.map(exp => ({
+                            id: sanitizeId(exp.id, 'exp'),
+                            subject: String(exp.subject || 'GASTO').trim().slice(0, 80).toUpperCase(),
+                            amount: sanitizeNumber(exp.amount, 0.01, 9999999, 0),
+                            time: String(exp.time || '').slice(0, 20)
+                        })).filter(e => e.amount > 0)
+                        : [];
+
+                    salesHistory = Array.isArray(parsed.salesHistory)
+                        ? parsed.salesHistory.slice(0, 200).map(s => ({
+                            id: sanitizeId(s.id, 'V'),
+                            date: String(s.date || '').slice(0, 40),
+                            items: String(s.items || '').slice(0, 300),
+                            total: sanitizeNumber(s.total, 0, 99999999, 0)
+                        }))
+                        : [];
+
+                    shiftHistory = Array.isArray(parsed.shiftHistory)
+                        ? parsed.shiftHistory.slice(0, 365).map(sh => ({
+                            id: sanitizeId(sh.id, 'CORTE'),
+                            date: String(sh.date || '').slice(0, 50),
+                            itemsSold: Math.floor(sanitizeNumber(sh.itemsSold, 0, 999999, 0)),
+                            grossRevenue: sanitizeNumber(sh.grossRevenue, 0, 999999999, 0),
+                            totalExpenses: sanitizeNumber(sh.totalExpenses, 0, 999999999, 0),
+                            netProfit: sanitizeNumber(sh.netProfit, -999999999, 999999999, 0),
+                            expensesDetail: Array.isArray(sh.expensesDetail) ? sh.expensesDetail.slice(0, 100) : []
+                        }))
+                        : [];
+                } else {
+                    products = JSON.parse(JSON.stringify(defaultProducts));
+                    dailyExpenses = [];
+                    salesHistory = [];
+                    shiftHistory = [];
+                    saveStateToStorage();
+                }
+            } catch (e) {
+                console.error('Error al leer memoria local:', e);
+                products = JSON.parse(JSON.stringify(defaultProducts));
+                dailyExpenses = [];
+                salesHistory = [];
+                shiftHistory = [];
+            }
+        }
+
+        // Cargar datos guardados desde localStorage
+        function loadStateFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    products = Array.isArray(parsed.products) ? parsed.products : JSON.parse(JSON.stringify(defaultProducts));
+                    dailyExpenses = Array.isArray(parsed.dailyExpenses) ? parsed.dailyExpenses : [];
+                    salesHistory = Array.isArray(parsed.salesHistory) ? parsed.salesHistory : [];
+                    shiftHistory = Array.isArray(parsed.shiftHistory) ? parsed.shiftHistory : [];
+                } else {
+                    products = JSON.parse(JSON.stringify(defaultProducts));
+                    dailyExpenses = [];
+                    salesHistory = [];
+                    shiftHistory = [];
+                    saveStateToStorage();
+                }
+            } catch (e) {
+                console.error('Error al leer memoria local:', e);
+                products = JSON.parse(JSON.stringify(defaultProducts));
+            }
+        }
+
+        // Inicialización
+        window.addEventListener('DOMContentLoaded', () => {
+            loadStateFromStorage();
+            updateTicketDate();
+            renderPOSGrid();
+            renderInventoryTable();
+            renderAnalytics();
+            updateGlobalCounters();
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        });
+
+        function formatCurrency(amount) {
+            return '$' + Number(amount).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function updateTicketDate() {
+            const now = new Date();
+            const options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+            document.getElementById('ticket-date').textContent = 'FECHA: ' + now.toLocaleDateString('es-MX', options).toUpperCase();
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = type === 'error' 
+                ? 'bg-blood-red text-white border-void-black' 
+                : (type === 'info' ? 'bg-electric-cyan text-void-black border-void-black' : 'bg-acid-lime text-void-black border-void-black');
+
+            toast.className = `${colors} border-2 shadow-brutal-pink px-4 py-2.5 font-syne font-extrabold text-xs uppercase rounded flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>★</span><span>${escapeHTML(message)}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        // Navegación entre vistas
+        function switchTab(tabName) {
+            document.querySelectorAll('.view-section').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('grid', 'flex');
+            });
+
+            const target = document.getElementById(`view-${tabName}`);
+            target.classList.remove('hidden');
+            if (tabName === 'pos') {
+                target.classList.add('grid');
+            } else {
+                target.classList.add('flex');
+            }
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-acid-lime', 'text-void-black', 'shadow-brutal-pink');
+                btn.classList.add('bg-grunge-dark', 'text-paper-white');
+            });
+
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('bg-grunge-dark', 'text-paper-white');
+            activeBtn.classList.add('bg-acid-lime', 'text-void-black', 'shadow-brutal-pink');
+
+            if (tabName === 'pos') renderPOSGrid();
+            if (tabName === 'inventory') renderInventoryTable();
+            if (tabName === 'analytics') renderAnalytics();
+        }
+
+        // ==========================================
+        // CATÁLOGO Y CARRITO
+        // ==========================================
+        function setCategoryFilter(category) {
+            activeCategory = category;
+            document.querySelectorAll('.cat-filter-btn').forEach(btn => {
+                if (btn.dataset.cat === category) {
+                    btn.classList.remove('bg-void-black', 'text-paper-white', 'border-gray-700');
+                    btn.classList.add('bg-acid-lime', 'text-void-black', 'border-void-black');
+                } else {
+                    btn.classList.add('bg-void-black', 'text-paper-white', 'border-gray-700');
+                    btn.classList.remove('bg-acid-lime', 'text-void-black', 'border-void-black');
+                }
+            });
+            renderPOSGrid();
+        }
+
+        function renderPOSGrid() {
+            const grid = document.getElementById('pos-products-grid');
+            const searchTerm = document.getElementById('pos-search').value.toLowerCase().trim();
+
+            const filtered = products.filter(p => {
+                const matchesCat = activeCategory === 'ALL' || p.category === activeCategory;
+                const matchesSearch = p.name.toLowerCase().includes(searchTerm) || (p.variant && p.variant.toLowerCase().includes(searchTerm));
+                return matchesCat && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-grunge-dark border-2 border-dashed border-gray-700 p-8 text-center rounded">
+                        <p class="font-display text-2xl text-gray-400 uppercase">NO SE ENCONTRARON PRENDAS</p>
+                        <p class="text-xs text-gray-500 mt-1">Intenta con otra búsqueda o agrega diseños nuevos en Inventario.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(prod => {
+                const inCartItem = cart.find(item => item.id === prod.id);
+                const qtyInCart = inCartItem ? inCartItem.qty : 0;
+                const availableStock = prod.stock - qtyInCart;
+                const isSoldOut = availableStock <= 0;
+                const isLowStock = availableStock > 0 && availableStock <= 3;
+
+                let stockBadge = `<span class="bg-acid-lime text-void-black font-bold text-[9px] px-1.5 py-0.5 border border-void-black uppercase">STK: ${availableStock}</span>`;
+                if (isSoldOut) {
+                    stockBadge = `<span class="bg-gray-800 text-blood-red font-bold text-[9px] px-1.5 py-0.5 border border-blood-red uppercase">AGOTADO</span>`;
+                } else if (isLowStock) {
+                    stockBadge = `<span class="stock-badge-low text-white font-bold text-[9px] px-1.5 py-0.5 border border-void-black uppercase">¡QUEDAN ${availableStock}!</span>`;
+                }
+
+                return `
+                    <div onclick="${isSoldOut ? '' : `addToCart('${escapeHTML(prod.id)}')`}" 
+                         class="group bg-grunge-dark border-2 ${isSoldOut ? 'border-gray-800 opacity-60 cursor-not-allowed' : 'border-gray-700 hover:border-acid-lime cursor-pointer hover:-translate-y-0.5'} transition-all rounded overflow-hidden flex flex-col justify-between relative">
+                        
+                        <div class="absolute top-1.5 left-1.5 z-10 flex flex-wrap gap-1">
+                            ${stockBadge}
+                            ${qtyInCart > 0 ? `<span class="bg-hot-pink text-white font-bold text-[9px] px-1.5 py-0.5 border border-void-black">EN TICKET: ${qtyInCart}</span>` : ''}
+                        </div>
+
+                        <div class="h-24 sm:h-32 w-full bg-void-black overflow-hidden border-b-2 border-gray-800 relative">
+                            <img src="${escapeHTML(sanitizeImageURL(prod.image))}" alt="${escapeHTML(prod.name)}" onerror="this.src='${FALLBACK_IMAGE}'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            ${prod.originalPrice && prod.originalPrice > prod.price ? `
+                                <span class="absolute bottom-1.5 right-1.5 bg-blood-red text-white font-display text-[10px] sm:text-xs px-1.5 py-0.5 border border-void-black uppercase transform -rotate-2">
+                                    OFERTA
+                                </span>
+                            ` : ''}
+                        </div>
+
+                        <div class="p-2 sm:p-2.5 flex-1 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-center text-[9px] text-gray-400 uppercase mb-0.5 truncate">
+                                    <span class="truncate">${escapeHTML(prod.category)}</span>
+                                </div>
+                                <h3 class="font-syne font-extrabold text-[11px] sm:text-xs text-paper-white leading-tight uppercase line-clamp-2 group-hover:text-acid-lime transition-colors">
+                                    ${escapeHTML(prod.name)}
+                                </h3>
+                            </div>
+
+                            <div class="mt-2 pt-1.5 border-t border-gray-800 flex justify-between items-end">
+                                <div class="flex flex-col">
+                                    ${prod.originalPrice && prod.originalPrice > prod.price ? `
+                                        <span class="text-[10px] text-gray-500 line-through leading-none">${formatCurrency(prod.originalPrice)}</span>
+                                    ` : ''}
+                                    <span class="font-display text-base sm:text-lg ${prod.originalPrice && prod.originalPrice > prod.price ? 'text-hot-pink' : 'text-acid-lime'} leading-tight">${formatCurrency(prod.price)}</span>
+                                </div>
+                                <span class="bg-void-black group-hover:bg-hot-pink text-paper-white p-1 rounded border border-gray-700 transition-colors">
+                                    <i data-lucide="plus" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            const existing = cart.find(item => item.id === productId);
+            const currentQty = existing ? existing.qty : 0;
+
+            if (currentQty >= product.stock) {
+                showToast('¡No hay más stock disponible de esta prenda!', 'error');
+                return;
+            }
+
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    qty: 1
+                });
+            }
+
+            updateTicketDate();
+            renderCart();
+            renderPOSGrid();
+        }
+
+        function updateCartQty(productId, delta) {
+            const index = cart.findIndex(item => item.id === productId);
+            if (index === -1) return;
+
+            const product = products.find(p => p.id === productId);
+            const newQty = cart[index].qty + delta;
+
+            if (newQty <= 0) {
+                cart.splice(index, 1);
+            } else if (product && newQty <= product.stock) {
+                cart[index].qty = newQty;
+            } else {
+                showToast('Stock máximo alcanzado', 'error');
+            }
+
+            renderCart();
+            renderPOSGrid();
+        }
+
+        function clearCart() {
+            cart = [];
+            renderCart();
+            renderPOSGrid();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items-container');
+            const totalItemsEl = document.getElementById('cart-total-items');
+            const totalPriceEl = document.getElementById('cart-total-price');
+            const checkoutBtn = document.getElementById('btn-checkout');
+            const exportBtn = document.getElementById('btn-export-ticket');
+            const shareCardBtn = document.getElementById('btn-share-card');
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500 text-xs uppercase">
+                        <p class="font-bold mb-1">[ CARRITO VACÍO ]</p>
+                        <p>Toca una prenda del catálogo para agregarla.</p>
+                    </div>
+                `;
+                totalItemsEl.textContent = '0';
+                totalPriceEl.textContent = '$0.00';
+                checkoutBtn.disabled = true;
+                exportBtn.disabled = true;
+                if (shareCardBtn) shareCardBtn.disabled = true;
+                return;
+            }
+
+            let totalItems = 0;
+            let totalPrice = 0;
+
+            container.innerHTML = cart.map(item => {
+                const subtotal = item.price * item.qty;
+                totalItems += item.qty;
+                totalPrice += subtotal;
+
+                return `
+                    <div class="bg-white border-2 border-void-black p-2 flex justify-between items-center gap-2 rounded">
+                        <div class="flex-1 min-w-0">
+                            <p class="font-syne font-extrabold text-xs uppercase truncate">${escapeHTML(item.name)}</p>
+                            <p class="text-[11px] text-gray-600 font-bold">${formatCurrency(item.price)} c/u</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button data-html2canvas-ignore="true" onclick="updateCartQty('${escapeHTML(item.id)}', -1)" class="w-6 h-6 bg-gray-200 hover:bg-blood-red hover:text-white font-bold border border-void-black flex items-center justify-center rounded cursor-pointer">-</button>
+                            <span class="font-bold text-xs w-5 text-center">${item.qty}</span>
+                            <button data-html2canvas-ignore="true" onclick="updateCartQty('${escapeHTML(item.id)}', 1)" class="w-6 h-6 bg-acid-lime hover:bg-hot-pink hover:text-white font-bold border border-void-black flex items-center justify-center rounded cursor-pointer">+</button>
+                        </div>
+                        <div class="font-bold text-xs text-right w-16">
+                            ${formatCurrency(subtotal)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            totalItemsEl.textContent = totalItems;
+            totalPriceEl.textContent = formatCurrency(totalPrice);
+            checkoutBtn.disabled = false;
+            exportBtn.disabled = false;
+            if (shareCardBtn) shareCardBtn.disabled = false;
+        }
+
+        // ==========================================
+        // TARJETA VISUAL EDITABLE PARA EL CLIENTE
+        // ==========================================
+        function openCustomerCardModal() {
+            if (cart.length === 0) return;
+            renderCustomerShareCard();
+            const modal = document.getElementById('customer-card-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function closeCustomerCardModal() {
+            const modal = document.getElementById('customer-card-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderCustomerShareCard() {
+            const customerName = document.getElementById('card-customer-name').value.trim().slice(0, 40).toUpperCase();
+            const customNote = document.getElementById('card-custom-note').value.trim().slice(0, 60).toUpperCase();
+
+            const badgeEl = document.getElementById('poster-customer-badge');
+            const customerTextEl = document.getElementById('poster-customer-text');
+            if (customerName) {
+                badgeEl.classList.remove('hidden');
+                customerTextEl.textContent = customerName;
+            } else {
+                badgeEl.classList.add('hidden');
+            }
+
+            document.getElementById('poster-note-text').textContent = customNote || 'GRACIAS POR TU COMPRA // GATABIZ';
+
+            const now = new Date();
+            document.getElementById('poster-date').textContent = now.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+            document.getElementById('poster-order-code').textContent = '#GB-' + String(100 + salesHistory.length + 1);
+
+            let totalQty = 0;
+            let totalAmount = 0;
+
+            const itemsContainer = document.getElementById('poster-items-list');
+            itemsContainer.innerHTML = cart.map(item => {
+                const fullProd = products.find(p => p.id === item.id);
+                const imgSrc = fullProd ? sanitizeImageURL(fullProd.image) : FALLBACK_IMAGE;
+                const variantText = fullProd && fullProd.variant ? fullProd.variant : '';
+                const lineTotal = item.price * item.qty;
+                totalQty += item.qty;
+                totalAmount += lineTotal;
+
+                return `
+                    <div class="bg-grunge-dark border border-gray-800 p-2.5 rounded flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <img src="${escapeHTML(imgSrc)}" alt="${escapeHTML(item.name)}" onerror="this.src='${FALLBACK_IMAGE}'" class="w-12 h-12 object-cover border-2 border-hot-pink rounded shrink-0 bg-void-black">
+                            <div class="min-w-0">
+                                <p class="font-syne font-extrabold text-xs text-paper-white uppercase truncate">${escapeHTML(item.name)}</p>
+                                <p class="text-[10px] text-gray-400 uppercase">${item.qty}x ${formatCurrency(item.price)} ${variantText ? '• ' + escapeHTML(variantText) : ''}</p>
+                            </div>
+                        </div>
+                        <span class="font-display text-lg text-acid-lime shrink-0">${formatCurrency(lineTotal)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('poster-total-qty').textContent = `${totalQty} ${totalQty === 1 ? 'ARTÍCULO' : 'ARTÍCULOS'}`;
+            document.getElementById('poster-total-amount').textContent = formatCurrency(totalAmount);
+        }
+
+        async function downloadCustomerCardImage() {
+            const posterElement = document.getElementById('customer-share-poster');
+            showToast('Generando imagen para tu cliente...', 'info');
+
+            try {
+                const canvas = await html2canvas(posterElement, {
+                    backgroundColor: '#0a0a0a',
+                    scale: 2,
+                    useCORS: true,
+                    logging: false
+                });
+
+                const link = document.createElement('a');
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+                link.download = `Pedido-GATABIZ-${timestamp}.png`;
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast('¡Imagen lista para compartir con tu cliente!', 'success');
+            } catch (error) {
+                console.error('Error al generar tarjeta de cliente:', error);
+                showToast('Error al generar la imagen del cliente', 'error');
+            }
+        }
+
+        function processSale() {
+            if (cart.length === 0) return;
+
+            let saleTotal = 0;
+            let summaryItems = [];
+
+            cart.forEach(item => {
+                const product = products.find(p => p.id === item.id);
+                if (product) {
+                    const lineTotal = item.price * item.qty;
+                    product.stock = Math.max(0, product.stock - item.qty);
+                    product.sold += item.qty;
+                    product.revenue += lineTotal;
+                    saleTotal += lineTotal;
+                    summaryItems.push(`${item.qty}x ${product.name}`);
+                }
+            });
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+            salesHistory.unshift({
+                id: 'V-' + (100 + salesHistory.length + 1),
+                date: `Hoy, ${timeStr}`,
+                items: summaryItems.join(', '),
+                total: saleTotal
+            });
+
+            cart = [];
+            saveStateToStorage();
+            renderCart();
+            renderPOSGrid();
+            renderInventoryTable();
+            renderAnalytics();
+            updateGlobalCounters();
+
+            showToast(`¡VENTA REGISTRADA POR ${formatCurrency(saleTotal)}!`);
+        }
+
+        // ==========================================
+        // INVENTARIO (AGREGAR, QUITAR, PRECIOS Y OFERTAS)
+        // ==========================================
+        function updateGlobalCounters() {
+            const totalUnits = products.reduce((sum, p) => sum + p.stock, 0);
+            document.getElementById('nav-stock-count').textContent = totalUnits;
+        }
+
+        function renderInventoryTable() {
+            const tbody = document.getElementById('inventory-table-body');
+
+            if (products.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="p-8 text-center text-gray-500">
+                            No hay prendas registradas. Haz clic en "AGREGAR PRENDA / DISEÑO".
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = products.map(prod => `
+                <tr class="hover:bg-void-black/60 transition-colors">
+                    <td class="p-3">
+                        <img src="${escapeHTML(sanitizeImageURL(prod.image))}" alt="${escapeHTML(prod.name)}" onerror="this.src='${FALLBACK_IMAGE}'" class="w-12 h-12 object-cover border-2 border-acid-lime rounded bg-void-black">
+                    </td>
+                    <td class="p-3">
+                        <p class="font-syne font-extrabold text-paper-white uppercase">${escapeHTML(prod.name)}</p>
+                        <span class="text-[11px] text-gray-400">${escapeHTML(prod.variant || 'Única')}</span>
+                    </td>
+                    <td class="p-3">
+                        <span class="bg-void-black border border-gray-700 px-2 py-1 rounded text-xs uppercase">${escapeHTML(prod.category)}</span>
+                    </td>
+                    <td class="p-3">
+                        <div class="flex flex-col">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-bold ${prod.originalPrice && prod.originalPrice > prod.price ? 'text-hot-pink' : 'text-acid-lime'}">${formatCurrency(prod.price)}</span>
+                                <button onclick="quickEditPrice('${escapeHTML(prod.id)}')" class="text-[10px] bg-void-black hover:bg-acid-lime hover:text-void-black text-gray-300 border border-gray-700 px-1.5 py-0.5 rounded uppercase cursor-pointer" title="Modificar precio / oferta">
+                                    Oferta/Precio
+                                </button>
+                            </div>
+                            ${prod.originalPrice && prod.originalPrice > prod.price ? `
+                                <span class="text-[11px] text-gray-400 line-through">Antes: ${formatCurrency(prod.originalPrice)}</span>
+                            ` : ''}
+                        </div>
+                    </td>
+                    <td class="p-3">
+                        <div class="flex items-center justify-center gap-2">
+                            <button onclick="adjustStock('${escapeHTML(prod.id)}', -1)" class="w-7 h-7 bg-void-black hover:bg-blood-red text-white font-bold border border-gray-600 rounded flex items-center justify-center cursor-pointer" title="Restar 1">-</button>
+                            <span class="font-display text-lg w-8 text-center ${prod.stock <= 3 ? 'text-blood-red' : 'text-paper-white'}">${prod.stock}</span>
+                            <button onclick="adjustStock('${escapeHTML(prod.id)}', 1)" class="w-7 h-7 bg-void-black hover:bg-acid-lime hover:text-void-black text-white font-bold border border-gray-600 rounded flex items-center justify-center cursor-pointer" title="Sumar 1">+</button>
+                        </div>
+                    </td>
+                    <td class="p-3 text-right font-bold text-hot-pink">
+                        ${prod.sold} uds.
+                    </td>
+                    <td class="p-3">
+                        <div class="flex items-center justify-center gap-2">
+                            <button onclick="openProductModal('${escapeHTML(prod.id)}')" class="p-1.5 bg-void-black hover:bg-electric-cyan hover:text-void-black text-paper-white border border-gray-700 rounded transition-colors cursor-pointer" title="Editar prenda">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="confirmDeleteProduct('${escapeHTML(prod.id)}')" class="p-1.5 bg-void-black hover:bg-blood-red text-paper-white border border-gray-700 rounded transition-colors cursor-pointer" title="Eliminar prenda">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            updateGlobalCounters();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function adjustStock(productId, delta) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            product.stock = Math.max(0, product.stock + delta);
+            saveStateToStorage();
+            renderInventoryTable();
+            renderPOSGrid();
+            showToast(`Stock de "${product.name}": ${product.stock}`);
+        }
+
+        function openProductModal(productId = null) {
+            const modal = document.getElementById('product-modal');
+            const form = document.getElementById('product-form');
+            form.reset();
+            currentUploadedImageBase64 = '';
+
+            if (productId) {
+                const prod = products.find(p => p.id === productId);
+                if (!prod) return;
+                document.getElementById('modal-title').textContent = 'EDITAR PRENDA / OFERTA';
+                document.getElementById('prod-id').value = prod.id;
+                document.getElementById('prod-name').value = prod.name;
+                document.getElementById('prod-category').value = prod.category;
+                document.getElementById('prod-variant').value = prod.variant || '';
+                document.getElementById('prod-price').value = prod.price;
+                document.getElementById('prod-original-price').value = prod.originalPrice || '';
+                document.getElementById('prod-stock').value = prod.stock;
+                document.getElementById('prod-img-preview').src = prod.image;
+                if (!prod.image.startsWith('data:')) {
+                    document.getElementById('prod-img-url').value = prod.image;
+                }
+            } else {
+                document.getElementById('modal-title').textContent = 'NUEVO DISEÑO / PRENDA';
+                document.getElementById('prod-id').value = '';
+                document.getElementById('prod-img-preview').src = 'https://placehold.co/120x120/141414/d4ff00?text=TU+DISEÑO';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeProductModal() {
+            const modal = document.getElementById('product-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const allowedMimes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+            if (!allowedMimes.includes(file.type)) {
+                showToast('Formato no permitido. Usa PNG, JPG, WEBP o GIF.', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            if (file.size > MAX_IMAGE_BYTES) {
+                showToast('La imagen supera el límite de 2 MB. Comprímela antes de subir.', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const safeDataUrl = sanitizeImageURL(e.target.result);
+                if (safeDataUrl === FALLBACK_IMAGE) {
+                    showToast('Archivo de imagen inválido', 'error');
+                    return;
+                }
+                currentUploadedImageBase64 = safeDataUrl;
+                document.getElementById('prod-img-preview').src = currentUploadedImageBase64;
+                document.getElementById('prod-img-url').value = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleImageUrlInput(url) {
+            const trimmed = url.trim();
+            if (!trimmed) {
+                document.getElementById('prod-img-preview').src = FALLBACK_IMAGE;
+                return;
+            }
+            const safeUrl = sanitizeImageURL(trimmed);
+            currentUploadedImageBase64 = '';
+            document.getElementById('prod-img-preview').src = safeUrl;
+        }
+
+        function saveProduct(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('prod-id').value;
+            const name = document.getElementById('prod-name').value.trim().slice(0, 80).toUpperCase();
+            const rawCategory = document.getElementById('prod-category').value;
+            const category = ALLOWED_CATEGORIES.includes(rawCategory) ? rawCategory : 'Personalizado';
+            const variant = document.getElementById('prod-variant').value.trim().slice(0, 40).toUpperCase();
+            const price = sanitizeNumber(document.getElementById('prod-price').value, 0, 9999999, 0);
+            const originalPriceVal = sanitizeNumber(document.getElementById('prod-original-price').value, 0, 9999999, 0);
+            const originalPrice = (originalPriceVal > price) ? originalPriceVal : null;
+            const stock = Math.floor(sanitizeNumber(document.getElementById('prod-stock').value, 0, 999999, 0));
+            const urlInput = document.getElementById('prod-img-url').value.trim();
+
+            if (!name) {
+                showToast('El nombre de la prenda es obligatorio', 'error');
+                return;
+            }
+
+            const rawCandidateImage = currentUploadedImageBase64 || urlInput || `https://placehold.co/400x400/141414/d4ff00?text=${encodeURIComponent(name.substring(0, 12))}`;
+            const finalImage = sanitizeImageURL(rawCandidateImage);
+
+            if (id) {
+                const index = products.findIndex(p => p.id === id);
+                if (index !== -1) {
+                    products[index] = {
+                        ...products[index],
+                        name,
+                        category,
+                        variant,
+                        price,
+                        originalPrice,
+                        stock,
+                        image: finalImage
+                    };
+                    const cartItem = cart.find(c => c.id === id);
+                    if (cartItem) {
+                        cartItem.name = name;
+                        cartItem.price = price;
+                    }
+                    showToast('Producto y precio actualizados');
+                }
+            } else {
+                const newProduct = {
+                    id: 'prod-' + Date.now(),
+                    name,
+                    category,
+                    variant,
+                    price,
+                    originalPrice,
+                    stock,
+                    sold: 0,
+                    revenue: 0,
+                    image: finalImage
+                };
+                products.unshift(newProduct);
+                showToast('¡Nuevo diseño agregado al inventario!');
+            }
+
+            saveStateToStorage();
+            closeProductModal();
+            renderInventoryTable();
+            renderPOSGrid();
+            renderCart();
+        }
+
+        function quickEditPrice(productId) {
+            openProductModal(productId);
+            setTimeout(() => {
+                document.getElementById('prod-price').focus();
+                document.getElementById('prod-price').select();
+            }, 100);
+        }
+
+        function confirmDeleteProduct(productId) {
+            const prod = products.find(p => p.id === productId);
+            if (!prod) return;
+
+            document.getElementById('confirm-title').textContent = '¿ELIMINAR PRENDA?';
+            document.getElementById('confirm-msg').textContent = `Se quitará "${prod.name}" del catálogo e inventario.`;
+            
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            document.getElementById('confirm-yes-btn').onclick = () => {
+                products = products.filter(p => p.id !== productId);
+                cart = cart.filter(c => c.id !== productId);
+                saveStateToStorage();
+                closeConfirmModal();
+                renderInventoryTable();
+                renderPOSGrid();
+                renderCart();
+                renderAnalytics();
+                showToast('Prenda eliminada', 'error');
+            };
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Modal y descarga directa del archivo HTML autónomo como App
+        function openAppInstallHelp() {
+            const modal = document.getElementById('app-help-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAppInstallHelp() {
+            const modal = document.getElementById('app-help-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function downloadStandaloneHTML() {
+            try {
+                // Clonamos el documento para limpiar modales abiertos o notificaciones temporales
+                const clonedDoc = document.documentElement.cloneNode(true);
+                const toastContainer = clonedDoc.querySelector('#toast-container');
+                if (toastContainer) toastContainer.innerHTML = '';
+
+                ['product-modal', 'confirm-modal', 'app-help-modal', 'customer-card-modal'].forEach(modalId => {
+                    const modalEl = clonedDoc.querySelector(`#${modalId}`);
+                    if (modalEl) {
+                        modalEl.classList.add('hidden');
+                        modalEl.classList.remove('flex');
+                    }
+                });
+
+                const htmlContent = '<!DOCTYPE html>\n' + clonedDoc.outerHTML;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'GATABIZ-App.html';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToast('¡Archivo GATABIZ-App.html descargado!', 'success');
+            } catch (e) {
+                console.error('Error al descargar HTML:', e);
+                showToast('Usa el botón de descarga del editor superior', 'info');
+            }
+        }
+
+        // ==========================================
+        // ANALÍTICAS, GASTOS DEL DÍA Y CORTE DE TURNO
+        // ==========================================
+        function addExpense(event) {
+            event.preventDefault();
+            const subjectInput = document.getElementById('expense-subject');
+            const amountInput = document.getElementById('expense-amount');
+
+            const subject = subjectInput.value.trim().slice(0, 80).toUpperCase();
+            const amount = sanitizeNumber(amountInput.value, 0, 9999999, 0);
+
+            if (!subject || amount <= 0) {
+                showToast('Ingresa un asunto y monto válido', 'error');
+                return;
+            }
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+
+            dailyExpenses.unshift({
+                id: 'exp-' + Date.now(),
+                subject,
+                amount,
+                time: timeStr
+            });
+
+            subjectInput.value = '';
+            amountInput.value = '';
+            saveStateToStorage();
+            renderAnalytics();
+            showToast(`Gasto registrado: ${subject}`);
+        }
+
+        function deleteExpense(expenseId) {
+            dailyExpenses = dailyExpenses.filter(e => e.id !== expenseId);
+            saveStateToStorage();
+            renderAnalytics();
+            showToast('Gasto eliminado', 'error');
+        }
+
+        function confirmCloseShift() {
+            document.getElementById('confirm-title').textContent = '¿GUARDAR CORTE DEL DÍA?';
+            document.getElementById('confirm-msg').textContent = 'Se guardará este corte en tu historial permanente y se reiniciarán los ingresos, gastos y ventas del día a $0.00 para tu siguiente turno.';
+            
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            document.getElementById('confirm-yes-btn').onclick = () => {
+                const totalRevenue = products.reduce((sum, p) => sum + p.revenue, 0);
+                const totalSold = products.reduce((sum, p) => sum + p.sold, 0);
+                const totalExpenses = dailyExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+                const netProfit = totalRevenue - totalExpenses;
+
+                const now = new Date();
+                const dateLabel = now.toLocaleDateString('es-MX', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).toUpperCase();
+
+                shiftHistory.unshift({
+                    id: 'CORTE-' + (shiftHistory.length + 1),
+                    date: dateLabel,
+                    itemsSold: totalSold,
+                    grossRevenue: totalRevenue,
+                    totalExpenses: totalExpenses,
+                    netProfit: netProfit,
+                    expensesDetail: [...dailyExpenses]
+                });
+
+                // Reiniciar contadores del turno actual
+                products.forEach(p => {
+                    p.sold = 0;
+                    p.revenue = 0;
+                });
+                dailyExpenses = [];
+                salesHistory = [];
+
+                saveStateToStorage();
+                closeConfirmModal();
+                renderInventoryTable();
+                renderAnalytics();
+                showToast('¡Corte guardado en historial y turno reiniciado!');
+            };
+        }
+
+        async function downloadShiftTicket() {
+            const ticketElement = document.getElementById('shift-ticket-area');
+            const expSummary = document.getElementById('shift-expenses-summary');
+            const origMaxH = expSummary.style.maxHeight;
+            const origOverflow = expSummary.style.overflow;
+
+            expSummary.style.maxHeight = 'none';
+            expSummary.style.overflow = 'visible';
+
+            showToast('Generando reporte de corte de turno...', 'info');
+
+            try {
+                const canvas = await html2canvas(ticketElement, {
+                    backgroundColor: '#f4f4f0',
+                    scale: 2,
+                    useCORS: true,
+                    logging: false
+                });
+
+                const link = document.createElement('a');
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+                link.download = `Corte-Turno-GATABIZ-${timestamp}.png`;
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast('¡Ticket de corte de turno descargado!', 'success');
+            } catch (error) {
+                console.error('Error al exportar corte de turno:', error);
+                showToast('No se pudo exportar el ticket de turno', 'error');
+            } finally {
+                expSummary.style.maxHeight = origMaxH;
+                expSummary.style.overflow = origOverflow;
+            }
+        }
+
+        function renderAnalytics() {
+            let totalRevenue = 0;
+            let totalSold = 0;
+            let topProduct = null;
+
+            products.forEach(p => {
+                totalRevenue += p.revenue;
+                totalSold += p.sold;
+
+                if (!topProduct || p.revenue > topProduct.revenue) {
+                    topProduct = p;
+                }
+            });
+
+            const totalExpenses = dailyExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+            const netProfit = totalRevenue - totalExpenses;
+
+            document.getElementById('kpi-total-revenue').textContent = formatCurrency(totalRevenue);
+            document.getElementById('kpi-total-sold-sub').textContent = `${totalSold} prendas vendidas`;
+            document.getElementById('kpi-total-expenses').textContent = formatCurrency(totalExpenses);
+            document.getElementById('kpi-expenses-count').textContent = `${dailyExpenses.length} movimientos registrados`;
+            document.getElementById('kpi-net-profit').textContent = formatCurrency(netProfit);
+
+            if (topProduct && topProduct.revenue > 0) {
+                document.getElementById('kpi-top-product').textContent = topProduct.name;
+                document.getElementById('kpi-top-product-rev').textContent = `${formatCurrency(topProduct.revenue)} (${topProduct.sold} vendidos)`;
+            } else {
+                document.getElementById('kpi-top-product').textContent = 'SIN VENTAS AÚN';
+                document.getElementById('kpi-top-product-rev').textContent = '$0.00 generados';
+            }
+
+            const nowStr = new Date().toLocaleDateString('es-MX', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }).toUpperCase();
+            document.getElementById('shift-date').textContent = `FECHA: ${nowStr}`;
+            document.getElementById('shift-items-sold').textContent = `${totalSold} UDS.`;
+            document.getElementById('shift-gross-rev').textContent = formatCurrency(totalRevenue);
+            document.getElementById('shift-total-exp').textContent = `-${formatCurrency(totalExpenses)}`;
+            document.getElementById('shift-net-total').textContent = formatCurrency(netProfit);
+
+            const shiftExpContainer = document.getElementById('shift-expenses-summary');
+            if (dailyExpenses.length === 0) {
+                shiftExpContainer.innerHTML = `<p class="text-gray-500 italic text-center py-1">Sin gastos registrados en el turno</p>`;
+            } else {
+                shiftExpContainer.innerHTML = `
+                    <p class="font-bold uppercase text-gray-700 border-b border-gray-300 pb-0.5 mb-1">DETALLE DE GASTOS:</p>
+                    ${dailyExpenses.map(exp => `
+                        <div class="flex justify-between text-gray-800">
+                            <span class="truncate pr-2">• ${escapeHTML(exp.subject)}</span>
+                            <span class="font-bold shrink-0">-${formatCurrency(exp.amount)}</span>
+                        </div>
+                    `).join('')}
+                `;
+            }
+
+            const expensesContainer = document.getElementById('expenses-list');
+            if (dailyExpenses.length === 0) {
+                expensesContainer.innerHTML = `
+                    <div class="p-6 text-center border-2 border-dashed border-gray-800 rounded text-gray-500 text-xs uppercase">
+                        No hay gastos registrados hoy.
+                    </div>
+                `;
+            } else {
+                expensesContainer.innerHTML = dailyExpenses.map(exp => `
+                    <div class="bg-void-black p-3 border border-gray-800 hover:border-blood-red rounded flex justify-between items-center transition-colors">
+                        <div class="min-w-0 pr-3">
+                            <p class="font-syne font-bold text-xs text-paper-white uppercase truncate">${escapeHTML(exp.subject)}</p>
+                            <span class="text-[10px] text-gray-400">Registrado: ${escapeHTML(exp.time)}</span>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="font-display text-lg text-blood-red">-${formatCurrency(exp.amount)}</span>
+                            <button onclick="deleteExpense('${escapeHTML(exp.id)}')" class="text-gray-500 hover:text-blood-red p-1 cursor-pointer" title="Eliminar gasto">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            const sortedByRevenue = [...products].sort((a, b) => b.revenue - a.revenue);
+            const breakdownContainer = document.getElementById('revenue-breakdown-list');
+
+            if (sortedByRevenue.length === 0) {
+                breakdownContainer.innerHTML = `<p class="text-xs text-gray-500">Agrega productos para ver sus métricas de ingresos.</p>`;
+            } else {
+                breakdownContainer.innerHTML = sortedByRevenue.map(prod => {
+                    const percentage = totalRevenue > 0 ? Math.min(100, Math.max(0, Math.round((prod.revenue / totalRevenue) * 100))) : 0;
+                    return `
+                        <div class="bg-void-black p-3 border border-gray-800 rounded">
+                            <div class="flex items-center justify-between gap-3 mb-2">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <img src="${escapeHTML(sanitizeImageURL(prod.image))}" alt="${escapeHTML(prod.name)}" onerror="this.src='${FALLBACK_IMAGE}'" class="w-10 h-10 object-cover border border-acid-lime rounded shrink-0">
+                                    <div class="min-w-0">
+                                        <p class="font-syne font-bold text-xs text-paper-white uppercase truncate">${escapeHTML(prod.name)}</p>
+                                        <p class="text-[11px] text-gray-400">${prod.sold} vendidos • Stock restante: <span class="text-acid-lime">${prod.stock}</span></p>
+                                    </div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <p class="font-display text-xl text-acid-lime">${formatCurrency(prod.revenue)}</p>
+                                    <span class="text-[10px] bg-hot-pink text-white px-1.5 py-0.5 font-bold rounded">${percentage}% del ingreso</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-2.5 bg-grunge-dark border border-gray-700 rounded overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-acid-lime to-hot-pink transition-all duration-500" style="width: ${percentage}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const historyContainer = document.getElementById('sales-history-list');
+            if (salesHistory.length === 0) {
+                historyContainer.innerHTML = `<p class="text-xs text-gray-500">Aún no se han registrado ventas en esta sesión.</p>`;
+            } else {
+                historyContainer.innerHTML = salesHistory.map(sale => `
+                    <div class="bg-void-black p-3 border-l-4 border-acid-lime border-y border-r border-gray-800 rounded flex justify-between items-start gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="bg-acid-lime text-void-black font-bold text-[10px] px-1.5 py-0.5">${escapeHTML(sale.id)}</span>
+                                <span class="text-[11px] text-gray-400">${escapeHTML(sale.date)}</span>
+                            </div>
+                            <p class="text-xs text-paper-white mt-1 leading-snug">${escapeHTML(sale.items)}</p>
+                        </div>
+                        <span class="font-display text-lg text-hot-pink shrink-0">+${formatCurrency(sale.total)}</span>
+                    </div>
+                `).join('');
+            }
+
+            // Renderizar Historial de Cortes de Turno Guardados
+            const shiftHistoryContainer = document.getElementById('shift-history-list');
+            if (shiftHistoryContainer) {
+                if (shiftHistory.length === 0) {
+                    shiftHistoryContainer.innerHTML = `
+                        <div class="col-span-full p-6 text-center border-2 border-dashed border-gray-800 rounded text-gray-500 text-xs uppercase">
+                            Aún no has cerrado ningún turno. Al presionar "Guardar Corte y Cerrar Turno" aparecerá aquí.
+                        </div>
+                    `;
+                } else {
+                    shiftHistoryContainer.innerHTML = shiftHistory.map(shift => `
+                        <div class="bg-void-black p-3.5 border-2 border-gray-800 hover:border-electric-cyan rounded flex flex-col justify-between gap-2">
+                            <div class="flex justify-between items-center border-b border-gray-800 pb-1.5">
+                                <span class="bg-electric-cyan text-void-black font-bold text-[10px] px-2 py-0.5 rounded">${escapeHTML(shift.id)}</span>
+                                <span class="text-[10px] text-gray-400">${escapeHTML(shift.date)}</span>
+                            </div>
+                            <div class="text-xs space-y-1">
+                                <div class="flex justify-between text-gray-300">
+                                    <span>Vendidos:</span>
+                                    <span class="font-bold">${shift.itemsSold} uds.</span>
+                                </div>
+                                <div class="flex justify-between text-acid-lime">
+                                    <span>Ingresos:</span>
+                                    <span class="font-bold">${formatCurrency(shift.grossRevenue)}</span>
+                                </div>
+                                <div class="flex justify-between text-blood-red">
+                                    <span>Gastos:</span>
+                                    <span class="font-bold">-${formatCurrency(shift.totalExpenses)}</span>
+                                </div>
+                            </div>
+                            <div class="pt-1.5 border-t border-gray-800 flex justify-between items-center">
+                                <span class="text-[10px] font-bold uppercase text-gray-400">Ganancia Neta:</span>
+                                <span class="font-display text-xl text-hot-pink">${formatCurrency(shift.netProfit)}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
